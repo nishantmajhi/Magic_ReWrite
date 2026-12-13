@@ -150,4 +150,49 @@ export const appCases = [
       assert.equal(app.state.insertMode, false, "the Revise tab stays shut with no document");
     },
   },
+  {
+    name: "in the app's window Download hands the file to the Go side, which saves it",
+    async run(app) {
+      const mods = await loadModules(app.root);
+      const buf = fixture("01-baseline-full-revision/input.docx");
+      const revised = fixture("01-baseline-full-revision/revised.txt").toString("utf8");
+      const calls = [];
+      app.window.go = { main: { App: { SaveDocx: async (name, data) => (calls.push({ name, data }), "C:\\Docs\\" + name) } } };
+      try {
+        await app.open(buf, "baseline.docx");
+        app.click("insertTab");
+        app.paste(0, revised);
+        app.click("downloadHumanizedBtn");
+        await app.until("the save", () => calls.length === 1 && /Downloaded!/.test(app.$("downloadHumanizedBtn").textContent));
+        assert.equal(calls[0].name, "baseline_revised.docx");
+        assert.equal(typeof calls[0].data, "string", "bytes go to Go as base64, the form its []byte takes");
+        const written = await (await JSZip.loadAsync(Buffer.from(calls[0].data, "base64"))).file("word/document.xml").async("string");
+        const expected = await download(mods, await open(mods, buf), revised);
+        assert.ok(written === expected.xml, "the file given to Go is the pipeline's");
+      } finally {
+        delete app.window.go;
+      }
+    },
+  },
+  {
+    name: "a cancelled save dialog leaves Download as it was, ready to press again",
+    async run(app) {
+      let calls = 0;
+      app.window.go = { main: { App: { SaveDocx: async () => (calls++, "") } } };
+      try {
+        await app.open(LISTS, "lists.docx");
+        app.click("insertTab");
+        app.paste(0, app.state.canvasTexts[0]);
+        const btn = app.$("downloadHumanizedBtn");
+        await app.until("Download to settle", () => !btn.disabled && !btn.classList.contains("ok"), 5000);
+        const label = btn.innerHTML;
+        btn.click();
+        await app.until("the dialog", () => calls === 1 && !btn.disabled);
+        assert.equal(btn.innerHTML, label);
+        assert.equal(btn.classList.contains("ok"), false);
+      } finally {
+        delete app.window.go;
+      }
+    },
+  },
 ];

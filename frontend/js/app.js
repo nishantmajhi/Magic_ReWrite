@@ -57,6 +57,7 @@ import { placeRevision } from "./modules/placement.js";
 import { processFile, extractHighlighted } from "./modules/file-processor.js";
 import { renderNotesPage } from "./modules/footnotes.js";
 import { loadScript, patchDocumentXml } from "./modules/docx-writer.js";
+import { saveDocx } from "./modules/save.js";
 
 /* ═══════════════════════════════════════════════
      ACCOUNT TOGGLE
@@ -206,6 +207,7 @@ downloadBtn.addEventListener("click", async () => {
   if (!state.curFile) return;
   if (!state.revisedTexts.some((t) => t.trim())) return;
 
+  const labelBefore = downloadBtn.innerHTML;
   downloadBtn.disabled = true;
   setDownloadBtnLabel("💾", "Copying…");
   try {
@@ -226,15 +228,12 @@ downloadBtn.addEventListener("click", async () => {
       compression: "DEFLATE",
       compressionOptions: { level: 6 },
     });
-    const fname = revisedFileName(state.curFile.name);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fname;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    const saved = await saveDocx(blob, revisedFileName(state.curFile.name));
+    if (!saved) {
+      downloadBtn.innerHTML = labelBefore;
+      downloadBtn.disabled = false;
+      return;
+    }
 
     setDownloadBtnLabel("✓", "Downloaded!");
     downloadBtn.classList.add("ok");
