@@ -7,7 +7,8 @@
   "description": "Desktop app for revising the body text of a Word document elsewhere and writing the revision back into the original .docx",
   "scripts": {
     "test": "node --test",
-    "test:browser": "node tests/browser/run.mjs"
+    "test:browser": "node tests/browser/run.mjs",
+    "test:app": "node tests/app/run.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/nunito": "5.3.1",
