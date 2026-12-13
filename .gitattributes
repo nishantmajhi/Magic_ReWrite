@@ -6,3 +6,8 @@ frontend/vendor/*.js -text
 # blank lines exactly as the app does, so CRLF on checkout (core.autocrlf)
 # made six checks fail in any fresh Windows clone.
 tests/scenarios/**/*.txt text eol=lf
+
+# gofmt rejects CRLF, which core.autocrlf would give a Windows checkout.
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
