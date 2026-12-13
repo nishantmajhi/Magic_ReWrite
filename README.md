@@ -1,40 +1,40 @@
 # Magic ReWrite
 
-Revise the body text of a Word document in a plain-text tool, and get the
-original `.docx` back with the new wording in it.
+A Windows desktop app for revising the body text of a Word document in a
+plain-text tool and getting the original `.docx` back with the new wording
+in it. Built with Wails: a Go program around a WebView2 window.
 
-You open a `.docx` in the browser. Magic ReWrite takes out the body
-paragraphs (no headings, captions, table of contents, tables or reference
-list) and holds back the in-text citations. You copy that text into whatever
-tool you revise with, and paste the result back. The page shows a live
-preview, then writes the revised paragraphs into a copy of the original
-file. Formatting, styles, footnotes, tables, images and everything else in
-the file stay as they were, and the citations go back into the revised
-sentences.
+You open a `.docx`. Magic ReWrite takes out the body paragraphs (no
+headings, captions, table of contents, tables or reference list) and holds
+back the in-text citations. You copy that text into whatever tool you revise
+with, and paste the result back. The app shows a live preview, then writes
+the revised paragraphs into a copy of the original file. Formatting, styles,
+footnotes, tables, images and everything else in the file stay as they were,
+and the citations go back into the revised sentences.
 
-Everything happens in the page. The document is never uploaded, and the page
-works with no network connection.
+Everything happens on your machine. The app makes no network requests: its
+libraries and its font ship inside the executable.
 
-**Live demo:** <https://nishantmajhi.github.io/Magic_ReWrite/> (published by
-`.github/workflows/pages.yml` once GitHub Pages is set to deploy from GitHub
-Actions in the repository settings).
+## What it needs
 
-## Requirements
+- **Windows 10 or 11** with the WebView2 runtime, which both already have.
+- To build it: **Go** 1.27 or later and the **Wails CLI** v2
+  (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`). No C
+  compiler is needed.
+- **Node.js** 24 or later, only to run the tests.
+- **Google Chrome**, only for `npm run test:browser`.
 
-- A current browser (Chrome, Edge, Firefox or Safari).
-- Any static file server to run it locally. The page is built from ES
-  modules, and browsers will not load those from a `file://` URL.
-- Node.js 24 or newer, only to run the tests.
+## Build and run
 
-## Running it
-
-```bash
-npx serve .                   # or
-python3 -m http.server 3000
+```sh
+wails build
 ```
 
-Then open the address the server prints. There is no build step: mammoth and
-JSZip are already in `vendor/`.
+This writes `build/bin/magic-rewrite.exe`, about 13 MB, a single file with
+nothing to install beside it. Run it from anywhere. The first build
+downloads the Go modules and takes a minute; later ones take seconds.
+
+`wails dev` runs the app in a window that reloads as `frontend/` is edited.
 
 ## Using it
 
@@ -72,8 +72,8 @@ pressing Ctrl+C, the app keeps that text and works out again which paragraph
 each of its lines came from.
 
 **Insert tab.** Paste the revised text for each canvas into the matching
-canvas on the left. The preview on the right updates as you paste, so a
-half-finished revision previews correctly.
+canvas on the left, with Ctrl+V or the right-click menu. The preview on the
+right updates as you paste, so a half-finished revision previews correctly.
 
 - Every line remembers the paragraph it was copied from. When a canvas comes
   back with the same number of non-blank lines it went out with, each line
@@ -87,15 +87,18 @@ half-finished revision previews correctly.
   it now reads. What has been pasted stays. A line that was deleted leaves
   its paragraph as it was; a line typed in that was never in the document is
   counted and written nowhere.
-- **Download docx** is enabled once every canvas has text, and saves
-  `<name>_revised.docx`.
+- **Download docx** is enabled once every canvas has text. It asks where to
+  save the revised document, offering `<name>_revised.docx`, and writes it
+  there. Cancelling the dialog saves nothing. If the file cannot be written
+  (it is open in Word, say), a message says so and any file already at that
+  path is left as it was.
 
 Footnotes and endnotes are shown on a separate page below the document in
 both previews. mammoth, which renders the document, appends them to the end
 of the body with no heading, where they would read as part of the last
-section. The downloaded file is not affected by this.
+section. The saved file is not affected by this.
 
-## What the downloaded file contains
+## What the saved file contains
 
 Only the text of body paragraphs changes. For each paragraph a revised line
 was placed in:
@@ -116,9 +119,71 @@ was placed in:
 Headings, the table of contents, captions, tables (including nested ones)
 and paragraphs nothing was placed in are written back byte for byte.
 
+## Tests
+
+```sh
+npm install
+npm test                # 239 checks, about twenty seconds, no browser
+go test ./...           # the Go side: the Save dialog and writing the file
+npm run test:browser    # the round trip in headless Chrome
+wails build
+npm run test:app        # the round trip inside the built app (Windows)
+```
+
+- `tests/scenarios/` has twelve end-to-end scenarios, each a real `.docx`
+  with the text a user would paste back and assertions on the resulting XML.
+  See `tests/scenarios/README.md`. Each run writes `actual_output*.docx`
+  beside its scenario so a failure can be opened in Word; those files are
+  gitignored.
+- `tests/cases.mjs` holds cases built from small generated documents
+  (`tests/helpers/docx.mjs`); `tests/app-cases.mjs` and
+  `tests/app-refresh.test.mjs` drive the real frontend in jsdom
+  (`tests/helpers/app.mjs`), including the hand-off to the Go side when
+  Download is pressed. `highlight.test.mjs`, `refresh.test.mjs` and
+  `citations.test.mjs` cover Extract Highlighted, line relocation and
+  citation restoring.
+- A case marked `regression` describes a defect that was fixed. Each was
+  shown to fail against the code before its fix when it was written; that
+  code is not kept, so now they check the fixed behaviour.
+- `tests/vendor.test.mjs` checks that the libraries and font files in
+  `frontend/vendor/` are byte-identical to the exactly pinned npm packages
+  the tests use.
+- `tests/browser/run.mjs` serves `frontend/` on loopback, cuts off every
+  other origin, and drives open, paste and download in Chrome, the engine
+  WebView2 is built on. It skips if Chrome is not found; set `CHROME` to its
+  path.
+- `tests/app/run.mjs` starts `build/bin/magic-rewrite.exe` and uses it as a
+  person would, through Windows UI Automation (`tests/app/drive.ps1`):
+  Open Document and the Open dialog, each canvas's copy button, a Ctrl+V
+  paste on the Insert tab, Download and the Save dialog, then Download again
+  and Cancel. It checks the saved file against the same pipeline the other
+  suites test. The app's window comes to the front and the clipboard is
+  overwritten while it runs, so leave the keyboard alone for the half minute
+  it takes. It skips off Windows or without a build; work files go in
+  `.cache/`.
+
+CI (`.github/workflows/ci.yml`) runs `npm test` and the Chrome suite on
+Ubuntu, and on Windows checks the Go formatting, runs `go vet` and
+`go test`, builds the app, runs the in-app suite against it, and keeps the
+executable as a build artifact.
+
 ## How it works
 
-The code is in `js/modules/`; `js/app.js` wires it to the page.
+- **A page in a native window.** `main.go` opens a Wails window, maximised,
+  with WebView2 showing `frontend/`, which is embedded in the executable and
+  served from it. The page does all the reading, extracting, placing and
+  writing. Go does one thing the page cannot: `app.go`'s `SaveDocx` shows
+  the Save dialog and writes the file, through a temporary file renamed
+  into place so a failed write never leaves half a document. The page calls
+  it through Wails' binding (`frontend/js/modules/save.js`). Opening a file
+  uses the page's own file input, which WebView2 shows as the Windows Open
+  dialog.
+- **Right-click menu.** Wails' runtime shows WebView2's own menu only on
+  editable text and selected text, so the canvases have Cut, Copy and
+  Paste, and the rest of the window has no menu.
+
+The frontend's code is in `frontend/js/modules/`; `frontend/js/app.js` wires
+it to the page.
 
 **Extraction** (`extractor.js`, `mammoth-helpers.js`). mammoth parses the
 document. Paragraphs are dropped if their style is a heading, title, TOC
@@ -205,76 +270,59 @@ are kept.
 - **Tables are never revised.** Their text is offered for context and
   written back unchanged.
 - The preview shows the pasted text as it is; the dash conversion described
-  above happens only in the downloaded file.
+  above happens only in the saved file.
+- **Windows only.** Wails builds for macOS and Linux too; the app has not
+  been built or tested on either.
 
-## Tests
-
-```bash
-npm install
-npm test                # 233 checks, about twenty seconds, no browser
-npm run test:browser    # the round trip in a real headless Chrome
-```
-
-- `tests/scenarios/` has twelve end-to-end scenarios, each a real `.docx`
-  with the text a user would paste back and assertions on the resulting XML.
-  See `tests/scenarios/README.md`. Each run writes `actual_output*.docx`
-  beside its scenario so a failure can be opened in Word; those files are
-  gitignored.
-- `tests/cases.mjs` holds cases built from small generated documents
-  (`tests/helpers/docx.mjs`); `tests/app-cases.mjs` and
-  `tests/app-refresh.test.mjs` drive the real page in jsdom
-  (`tests/helpers/app.mjs`). `highlight.test.mjs`, `refresh.test.mjs` and
-  `citations.test.mjs` cover Extract Highlighted, line relocation and
-  citation restoring.
-- A case marked `regression` describes a defect that was fixed. Each was
-  shown to fail against the code before its fix when it was written; that
-  code is not kept, so now they check the fixed behaviour.
-- `tests/vendor.test.mjs` checks that the libraries in `vendor/` are
-  byte-identical to the exactly pinned npm packages the tests use.
-- `tests/browser/run.mjs` serves the folder on loopback, cuts off every
-  other origin, and drives open, paste and download in Chrome. It skips if
-  Chrome is not found; set `CHROME` to its path.
-
-CI (`.github/workflows/test.yml`) runs `npm test` on every push.
-
-## Files
+## Project structure
 
 ```
-index.html            the page
-css/style.css
-js/app.js             event wiring: tabs, buttons, download
-js/modules/
-  state.js            shared application state
-  ui.js               element references and small UI helpers
-  file-processor.js   open a document, extract its highlighted text
-  mammoth-helpers.js  text, tables and highlighted passages from mammoth's tree
-  extractor.js        body-text and highlighted-text extraction, canvas splitting
-  highlight.js        grouping a paragraph's highlighted passages
-  citations.js        citation stripping and restoring
-  constants.js        style lists, reference-heading patterns, word limits
-  placement.js        placing revised lines by position or by wording;
-                      relocating lines after a canvas is edited
-  alignment.js        matching revised text to extracted text by wording
-  preview.js          the live preview
-  docx-writer.js      writing the revision into document.xml
-  canvases.js         the canvases on both tabs
-  footnotes.js        the separate footnotes page
-vendor/               mammoth 1.12.0 and JSZip 3.10.1, with their licences
-tests/
-robots.txt, sitemap.xml
+main.go                 the window: size, embedded frontend, Go bindings
+app.go                  SaveDocx: the Save dialog and writing the file
+app_test.go             go test
+wails.json              Wails project settings (no frontend build step)
+build/
+  appicon.png           the app icon; wails build makes windows/icon.ico from it
+  windows/              icon, version info and manifest for the executable
+frontend/               the interface, embedded in the executable
+  index.html
+  css/style.css
+  js/app.js             event wiring: tabs, buttons, saving
+  js/modules/
+    state.js            shared application state
+    ui.js               element references and small UI helpers
+    file-processor.js   open a document, extract its highlighted text
+    mammoth-helpers.js  text, tables and highlighted passages from mammoth's tree
+    extractor.js        body-text and highlighted-text extraction, canvas splitting
+    highlight.js        grouping a paragraph's highlighted passages
+    citations.js        citation stripping and restoring
+    constants.js        style lists, reference-heading patterns, word limits
+    placement.js        placing revised lines by position or by wording;
+                        relocating lines after a canvas is edited
+    alignment.js        matching revised text to extracted text by wording
+    preview.js          the live preview
+    docx-writer.js      writing the revision into document.xml
+    save.js             handing the revised file to the Go side
+    canvases.js         the canvases on both tabs
+    footnotes.js        the separate footnotes page
+  vendor/               mammoth 1.12.0, JSZip 3.10.1 and the Nunito font,
+                        with their licences
+tests/                  node --test suites, scenarios and helpers
+tests/browser/run.mjs   the headless-Chrome suite
+tests/app/              the in-app suite and its UI Automation driver
 ```
 
 ## Dependencies
 
 | Library | Version | Licence | Used for |
 | --- | --- | --- | --- |
+| [Wails](https://wails.io) | 2.17.2 | MIT | the window, the embedded frontend, the Go bindings and dialogs |
 | [mammoth](https://github.com/mwilliamson/mammoth.js) | 1.12.0 | BSD-2-Clause | reading the `.docx` into HTML and a document tree |
 | [JSZip](https://stuk.github.io/jszip/) | 3.10.1 | MIT or GPLv3 | reading and rewriting the `.docx` archive |
+| [Nunito](https://github.com/googlefonts/nunito) | 5.3.1 of `@fontsource-variable/nunito` | SIL OFL 1.1 | the interface font, where Aptos is not installed |
 
-Both are served from `vendor/`. The Nunito font is loaded from Google Fonts
-when there is a connection. That is the page's only network request, and it
-falls back to Segoe UI or the system sans-serif without one. The tests also
-use jsdom and @xmldom/xmldom (development dependencies only).
+mammoth, JSZip and Nunito are in `frontend/vendor/`. The tests also use
+jsdom and @xmldom/xmldom (development dependencies only).
 
 ## Licence
 
@@ -283,5 +331,8 @@ may use, study and modify this software for yourself, but you may not use it
 commercially, and you may not share or publish it, in its original form or
 modified. See [LICENSE](LICENSE) for the full terms.
 
-mammoth and JSZip, in `vendor/`, keep their own licences, which are beside
-them.
+mammoth, JSZip and the Nunito font, in `frontend/vendor/`, keep their own
+licences, which are beside them. The app icon (`build/appicon.png` and the
+icon made from it) is the detective emoji from
+[Twemoji](https://github.com/jdecked/twemoji), (c) Twitter, Inc. and other
+contributors, licensed under CC-BY 4.0.
