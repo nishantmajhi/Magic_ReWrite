@@ -25,13 +25,13 @@ import { JSDOM } from "jsdom";
 import mammoth from "mammoth";
 import { check } from "../../helpers/assert.mjs";
 
-// footnotes.js runs in the browser against the native DOMParser.
+// footnotes.js runs in the app's WebView2 against its native DOMParser.
 global.DOMParser = new JSDOM("").window.DOMParser;
 const { splitNoteList, renderNotesPage } = await import(
-  "../../../js/modules/footnotes.js"
+  "../../../frontend/js/modules/footnotes.js"
 );
 
-const cssPath = new URL("../../../css/style.css", import.meta.url);
+const cssPath = new URL("../../../frontend/css/style.css", import.meta.url);
 const css = fs.readFileSync(cssPath, "utf8");
 
 /* ── 1. Splitting the note list off a real document ──────────────────── */

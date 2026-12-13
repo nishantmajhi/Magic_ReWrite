@@ -1,4 +1,7 @@
 node_modules/
+build/bin/
+build/wailsjs/
+.cache/
 
 # Written by every scenario run so a failure can be opened in Word.
 tests/scenarios/*/actual_output*.docx

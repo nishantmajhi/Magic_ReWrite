@@ -3,11 +3,12 @@
 //
 //   npm run test:browser          (CHROME=/path/to/chrome to choose one)
 //
-// jsdom (tests/app.test.mjs) runs the same page, but it is not a browser:
-// it has no layout, no real innerText, and needed two workarounds to run
-// JSZip at all. This runs the page as a user gets it, served from a
-// loopback port with every request to another origin failed - so it also
-// shows the page needs nothing from the network.
+// jsdom (tests/app.test.mjs) runs the same frontend, but it is not a
+// browser: it has no layout, no real innerText, and needed two workarounds
+// to run JSZip at all. This runs frontend/ in Chromium, the engine the app's
+// WebView2 window is built on, served from a loopback port with every
+// request to another origin failed - so it also shows the app needs nothing
+// from the network. tests/app/run.mjs drives the built app itself.
 //
 // Chrome is driven over the DevTools protocol with Node's own WebSocket;
 // there is no dependency beyond those the other tests use.
@@ -21,7 +22,7 @@ import JSZip from "jszip";
 import mammoth from "mammoth";
 import "../helpers/dom.mjs";
 import { download, open } from "../helpers/docx.mjs";
-import { ROOT, loadModules } from "../helpers/roots.mjs";
+import { ROOT, FRONTEND, loadModules } from "../helpers/roots.mjs";
 
 const CHROMES = [
   process.env.CHROME,
@@ -32,14 +33,14 @@ const CHROMES = [
   "/usr/bin/chromium",
 ].filter(Boolean);
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function serve() {
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "") || "index.html";
-    const file = path.join(ROOT, rel);
-    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    const file = path.join(FRONTEND, rel);
+    if (!file.startsWith(FRONTEND) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404).end();
       return;
     }
@@ -178,15 +179,19 @@ async function roundTrip(fixture, name, revise) {
   return { buf, out, savedName, canvases, revised: revised.join("\n\n\n\n") };
 }
 
-const mods = await loadModules(ROOT);
+const mods = await loadModules(FRONTEND);
 const xmlOf = async (buf) => (await JSZip.loadAsync(buf)).file("word/document.xml").async("string");
 
 try {
   await load();
 
-  await check("the page loads its libraries with every other origin cut off", async () => {
+  await check("the page loads its libraries and makes no request to another origin", async () => {
     assert.equal(await evaluate(`typeof mammoth.convertToHtml`), "function");
-    assert.deepEqual(foreign.filter((u) => !/fonts\.(googleapis|gstatic)\.com/.test(u)), []);
+    assert.deepEqual(foreign, []);
+  });
+
+  await check("the interface is drawn in the bundled Nunito", async () => {
+    assert.equal(await evaluate(`document.fonts.ready.then(() => document.fonts.check('12px "Nunito"') && [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Nunito" && f.status === "loaded"))`), true);
   });
 
   const baseline = await roundTrip("01-baseline-full-revision/input.docx", "baseline.docx", () =>
@@ -210,8 +215,8 @@ try {
     assert.equal(reference.canvases.join("\n\n\n\n"), doc.out);
   });
 
-  // The panes used to drag each other along. The author asked for them to
-  // scroll on their own, so scrolling one must leave the other where it is.
+  // The two panes of each tab scroll on their own: scrolling one leaves the
+  // other where it is.
   await check("each pane scrolls on its own, on both tabs", async () => {
     const buf = fs.readFileSync(path.join(ROOT, "tests/scenarios/12-citations-and-references/input.docx"));
     await evaluate(`(() => {

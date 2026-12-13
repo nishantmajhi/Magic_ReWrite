@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ROOT, loadModules } from "./helpers/roots.mjs";
+import { FRONTEND, loadModules } from "./helpers/roots.mjs";
 import { buildDocx, download, open, text } from "./helpers/docx.mjs";
 
-const mods = await loadModules(ROOT);
+const mods = await loadModules(FRONTEND);
 const { stripCitations, restoreCitations } = await import(
-  pathToFileURL(path.join(ROOT, "js/modules/citations.js")).href
+  pathToFileURL(path.join(FRONTEND, "js/modules/citations.js")).href
 );
 
 const HELD = [

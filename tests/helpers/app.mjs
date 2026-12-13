@@ -1,32 +1,20 @@
 // Runs the real page - index.html, its scripts, app.js and every module -
 // in jsdom, and drives it the way a person would. One app per process:
 // ui.js binds to `document` when it is imported, so a second copy cannot
-// share the globals. app.test.mjs and app-original.test.mjs each start one.
+// share the globals. app.test.mjs and app-refresh.test.mjs each start one.
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { JSDOM, VirtualConsole, requestInterceptor } from "jsdom";
 
-const require = createRequire(import.meta.url);
 const ORIGIN = "http://localhost/";
 
-// The original page loaded mammoth and JSZip from cdnjs. Those requests are
-// answered with the pinned npm builds, so no test touches the network.
-const CDN = [
-  [/\/mammoth\.browser\.min\.js$/, () => require.resolve("mammoth/mammoth.browser.min.js")],
-  [/\/jszip\.min\.js$/, () => require.resolve("jszip/dist/jszip.min.js")],
-];
-
+// Serves the frontend folder; anything else is refused, so no test touches
+// the network.
 function serve(root) {
   return requestInterceptor((request) => {
     const url = request.url;
-    let file = null;
-    if (url.startsWith(ORIGIN)) file = path.join(root, decodeURIComponent(url.slice(ORIGIN.length)));
-    else for (const [re, where] of CDN) if (re.test(url)) file = where();
-    // The Nunito webfont: the stylesheet falls back to system fonts without it.
-    if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url))
-      return new Response("", { headers: { "Content-Type": "text/css" } });
+    const file = url.startsWith(ORIGIN) ? path.join(root, decodeURIComponent(url.slice(ORIGIN.length))) : null;
     if (!file || !fs.existsSync(file)) return new Response("", { status: 404 });
     const type = file.endsWith(".css") ? "text/css" : "application/javascript";
     return new Response(fs.readFileSync(file), { headers: { "Content-Type": type } });

@@ -1,11 +1,13 @@
-// Where the app under test lives, and its modules loaded from there.
+// Where the project and its frontend live, and the app's modules loaded
+// from a frontend folder.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+export const FRONTEND = path.join(ROOT, "frontend");
 
-/** Import the app's modules from a root. Preview code needs DOMParser and
- *  Node as globals; see dom.mjs. */
+/** Import the app's modules from a frontend folder. Preview code needs
+ *  DOMParser and Node as globals; see dom.mjs. */
 export async function loadModules(root) {
   const load = (f) => import(pathToFileURL(path.join(root, "js", "modules", f)).href);
   return {

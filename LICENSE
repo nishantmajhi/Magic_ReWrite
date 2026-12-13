@@ -9,8 +9,13 @@ parts remain under their own licenses.
 
 These are not covered by this license:
 
-- The libraries in `vendor/`, mammoth and JSZip, under the licenses beside
-  them.
+- The libraries in `frontend/vendor/`, mammoth and JSZip, under the
+  licenses beside them.
+- The Nunito font in `frontend/vendor/fonts/`, under the SIL Open Font
+  License 1.1 beside it.
+- The app icon, `build/appicon.png` and the icons made from it, which is the
+  detective emoji from Twemoji, (c) Twitter, Inc. and other contributors,
+  under CC-BY 4.0.
 
 1. Permission for personal use
 

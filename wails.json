@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Magic ReWrite",
+  "outputfilename": "magic-rewrite",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "wailsjsdir": "./build/wailsjs",
+  "author": {
+    "name": "Manish Majhi"
+  },
+  "info": {
+    "companyName": "Manish Majhi",
+    "productName": "Magic ReWrite",
+    "productVersion": "1.0.0",
+    "copyright": "Copyright © 2026 Manish Majhi",
+    "comments": "Revise the body text of a Word document and keep the document"
+  }
+}

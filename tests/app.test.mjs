@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import { startApp } from "./helpers/app.mjs";
-import { ROOT } from "./helpers/roots.mjs";
+import { FRONTEND } from "./helpers/roots.mjs";
 import { appCases } from "./app-cases.mjs";
 
-const app = await startApp(ROOT);
+const app = await startApp(FRONTEND);
 
 for (const c of appCases) {
   test(`${c.regression ? "regression: " : ""}${c.name}`, async () => {

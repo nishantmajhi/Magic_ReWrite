@@ -7,12 +7,12 @@ import { test } from "node:test";
 import JSZip from "jszip";
 import mammoth from "mammoth";
 import { buildDocx, heading, para, run, table, text, xmlErrors, LINK_REL } from "./helpers/docx.mjs";
-import { ROOT, loadModules } from "./helpers/roots.mjs";
+import { FRONTEND, loadModules } from "./helpers/roots.mjs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 
-const mods = await loadModules(ROOT);
-const hlMod = await import(pathToFileURL(path.join(ROOT, "js/modules/highlight.js")).href);
+const mods = await loadModules(FRONTEND);
+const hlMod = await import(pathToFileURL(path.join(FRONTEND, "js/modules/highlight.js")).href);
 
 const HL = '<w:rPr><w:highlight w:val="yellow"/></w:rPr>';
 const hl = (t) => run(t, HL);

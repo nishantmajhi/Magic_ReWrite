@@ -8,9 +8,9 @@ import { test } from "node:test";
 import mammoth from "mammoth";
 import { startApp } from "./helpers/app.mjs";
 import { buildDocx, heading, para, run, text } from "./helpers/docx.mjs";
-import { ROOT } from "./helpers/roots.mjs";
+import { ROOT, FRONTEND } from "./helpers/roots.mjs";
 
-const app = await startApp(ROOT);
+const app = await startApp(FRONTEND);
 const w = app.window;
 // The copy button writes to the clipboard, which jsdom does not have.
 Object.defineProperty(w.navigator, "clipboard", { value: { writeText: async () => {} }, configurable: true });

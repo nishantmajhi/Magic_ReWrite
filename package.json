@@ -4,12 +4,13 @@
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
-  "description": "Browser-based .docx round trip: extract body text, revise it elsewhere, write it back into the original document",
+  "description": "Desktop app for revising the body text of a Word document elsewhere and writing the revision back into the original .docx",
   "scripts": {
     "test": "node --test",
     "test:browser": "node tests/browser/run.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/nunito": "5.3.1",
     "@xmldom/xmldom": "0.9.12",
     "jsdom": "31.0.1",
     "jszip": "3.10.1",

@@ -20,7 +20,7 @@ import mammoth from "mammoth";
 import { check } from "../../helpers/assert.mjs";
 
 global.DOMParser = new JSDOM("").window.DOMParser;
-const M = "../../../js/modules/";
+const M = "../../../frontend/js/modules/";
 const { processElements, splitIntoCanvases } = await import(M + "extractor.js");
 const { stripCitations, restoreCitations } = await import(M + "citations.js");
 const { FREE_WORD_LIMIT, PAID_WORD_LIMIT } = await import(M + "constants.js");

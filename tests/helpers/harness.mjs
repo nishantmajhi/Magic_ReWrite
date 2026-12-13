@@ -4,11 +4,11 @@
 import fs from "fs";
 import mammoth from "mammoth";
 import JSZip from "jszip";
-import { collectElems } from "../../js/modules/mammoth-helpers.js";
-import { HIGHLIGHT_STYLE_MAP } from "../../js/modules/highlight.js";
-import { processElements } from "../../js/modules/extractor.js";
-import { patchDocumentXml } from "../../js/modules/docx-writer.js";
-import { placeRevision } from "../../js/modules/placement.js";
+import { collectElems } from "../../frontend/js/modules/mammoth-helpers.js";
+import { HIGHLIGHT_STYLE_MAP } from "../../frontend/js/modules/highlight.js";
+import { processElements } from "../../frontend/js/modules/extractor.js";
+import { patchDocumentXml } from "../../frontend/js/modules/docx-writer.js";
+import { placeRevision } from "../../frontend/js/modules/placement.js";
 
 /**
  * @param {string} docxPath        - path to input .docx

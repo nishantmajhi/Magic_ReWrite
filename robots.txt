@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://nishantmajhi.github.io/Magic_ReWrite/sitemap.xml

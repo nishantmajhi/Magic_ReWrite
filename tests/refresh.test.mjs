@@ -3,9 +3,9 @@
 import "./helpers/dom.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ROOT, loadModules } from "./helpers/roots.mjs";
+import { FRONTEND, loadModules } from "./helpers/roots.mjs";
 
-const { placement } = await loadModules(ROOT);
+const { placement } = await loadModules(FRONTEND);
 const { relocate, placeRevision, locationOf } = placement;
 
 const TEXTS = [

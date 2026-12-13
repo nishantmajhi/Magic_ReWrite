@@ -386,16 +386,19 @@ export const cases = [
     },
   },
   {
-    name: "every script the page loads comes from the project, not a CDN",
-    regression: true,
+    name: "every script, stylesheet and font the app loads is one of its own files",
     async run(mods) {
       const html = read(mods, "index.html");
-      const tags = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
+      const tags = [
+        ...[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]),
+        ...[...html.matchAll(/<link\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]),
+      ];
+      const fonts = [...read(mods, "vendor/fonts/nunito.css").matchAll(/url\(([^)]+)\)/g)].map((m) => "vendor/fonts/" + m[1]);
       const lazy = [...read(mods, "js/app.js").matchAll(/loadScript\(\s*"([^"]+)"/g)].map((m) => m[1]);
-      assert.ok(tags.length >= 2 && lazy.length >= 1, "found the page's script references");
-      for (const src of [...tags, ...lazy]) {
+      assert.ok(tags.length >= 4 && lazy.length >= 1 && fonts.length >= 1, "found the page's references");
+      for (const src of [...tags, ...lazy, ...fonts]) {
         assert.doesNotMatch(src, /^(https?:)?\/\//, `${src} is fetched from another origin`);
-        assert.ok(fs.existsSync(path.join(mods.root, src)), `${src} is missing from the project`);
+        assert.ok(fs.existsSync(path.join(mods.root, src)), `${src} is missing from frontend/`);
       }
     },
   },
